@@ -449,5 +449,3 @@ Mọi API có tiền tố `/api`. API cần đăng nhập phải gửi header `A
 | Website báo lỗi kết nối hoặc không tải được sản phẩm | Backend chưa chạy: chạy `npm run dev` trong thư mục `backend` trước |
 | Bị đăng xuất bất ngờ | Token hết hạn sau 1 ngày (`JWT_EXPIRES_IN`), hoặc mật khẩu vừa được đổi ở thiết bị khác: đăng nhập lại |
 | Không thấy email / terminal báo `[Email] ... thất bại` | Máy không có Internet (Ethereal cần mạng) hoặc sai `SMTP_*`. Đơn hàng vẫn được tạo bình thường, chỉ là không gửi được email |
-#   M o c _ S t o r e  
- 
