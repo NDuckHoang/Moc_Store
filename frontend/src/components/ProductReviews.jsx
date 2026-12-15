@@ -1,7 +1,9 @@
 // Khu vực đánh giá ở trang chi tiết: điểm trung bình, danh sách nhận xét, form viết/sửa đánh giá.
-// Form chỉ hiện khi backend báo can_review = true (khách đã nhận hàng sản phẩm này). Backend vẫn kiểm tra lại khi gửi.
+// Form hiện khi backend báo can_review = true (khách hàng đã đăng nhập). Khách vãng lai thấy link đăng nhập.
+// Đánh giá của người đã nhận hàng có nhãn "Đã mua hàng".
 import { useEffect, useState } from 'react';
-import { MessageSquare } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { MessageSquare, BadgeCheck } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -11,6 +13,7 @@ import { formatDate } from '../utils/format';
 export default function ProductReviews({ productId, onChanged }) {
   const { user } = useAuth();
   const toast = useToast();
+  const location = useLocation();
   const [data, setData] = useState(null);
   const [form, setForm] = useState({ rating: 0, comment: '' });
   const [editing, setEditing] = useState(false);
@@ -85,8 +88,10 @@ export default function ProductReviews({ productId, onChanged }) {
           Bạn đã đánh giá sản phẩm này. <button className="link-btn" onClick={() => setEditing(true)}>Sửa đánh giá</button>
         </p>
       )}
-      {user?.role === 'customer' && !data.can_review && (
-        <p className="text-muted text-small">Bạn có thể đánh giá sau khi mua và nhận hàng sản phẩm này.</p>
+      {!user && (
+        <p className="text-muted text-small">
+          <Link to="/login" state={{ from: location.pathname }} className="link">Đăng nhập</Link> để viết đánh giá cho sản phẩm này.
+        </p>
       )}
 
       {data.count === 0 ? (
@@ -97,6 +102,7 @@ export default function ProductReviews({ productId, onChanged }) {
             <li key={r.id} className="review-item">
               <div className="review-meta">
                 <strong>{r.full_name}</strong>
+                {r.verified === 1 && <span className="review-verified"><BadgeCheck size={14} />Đã mua hàng</span>}
                 <StarRating value={r.rating} size={13} />
                 <span className="text-muted text-small">{formatDate(r.updated_at)}</span>
               </div>

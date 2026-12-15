@@ -1,22 +1,16 @@
-// Đánh giá sản phẩm. Quy tắc: chỉ khách đã nhận hàng (có đơn Hoàn thành chứa sản phẩm) mới được đánh giá.
+// Đánh giá sản phẩm. Quy tắc: mọi khách hàng đã đăng nhập đều được đánh giá (không cần đã mua).
+// Đánh giá của người đã nhận hàng (có đơn Hoàn thành chứa sản phẩm) được gắn nhãn "Đã mua hàng" (verified).
 // Mỗi khách 1 đánh giá / sản phẩm: gửi lại thì cập nhật (UNIQUE(product_id, user_id) trong DB).
 const pool = require('../config/db');
-
-// Khách đã mua và nhận sản phẩm này chưa?
-async function hasCompletedPurchase(userId, productId) {
-  const [rows] = await pool.query(
-    `SELECT 1 FROM orders o JOIN order_details od ON od.order_id = o.id
-     WHERE o.user_id = ? AND od.product_id = ? AND o.status = 'Hoàn thành' LIMIT 1`,
-    [userId, productId]
-  );
-  return rows.length > 0;
-}
 
 // GET /api/products/:id/reviews — công khai; nếu đã đăng nhập là khách thì báo thêm can_review và my_review
 async function listReviews(req, res) {
   const productId = req.params.id;
+  // verified = 1 nếu người viết có đơn Hoàn thành chứa sản phẩm này
   const [items] = await pool.query(
-    `SELECT r.id, r.rating, r.comment, r.created_at, r.updated_at, r.user_id, u.full_name
+    `SELECT r.id, r.rating, r.comment, r.created_at, r.updated_at, r.user_id, u.full_name,
+            EXISTS (SELECT 1 FROM orders o JOIN order_details od ON od.order_id = o.id
+                    WHERE o.user_id = r.user_id AND od.product_id = r.product_id AND o.status = 'Hoàn thành') AS verified
      FROM reviews r JOIN users u ON u.id = r.user_id
      WHERE r.product_id = ?
      ORDER BY r.updated_at DESC, r.id DESC`,
@@ -28,7 +22,7 @@ async function listReviews(req, res) {
   let canReview = false;
   let myReview = null;
   if (req.user && req.user.role === 'customer') {
-    canReview = await hasCompletedPurchase(req.user.id, productId);
+    canReview = true;
     myReview = items.find((r) => r.user_id === req.user.id) || null;
   }
   // Không trả user_id ra ngoài, chỉ cần tên người đánh giá
@@ -36,7 +30,7 @@ async function listReviews(req, res) {
   res.json({ data: { average, count, items: publicItems, can_review: canReview, my_review: myReview } });
 }
 
-// POST /api/products/:id/reviews { rating 1–5, comment } — khách viết hoặc sửa đánh giá của mình
+// POST /api/products/:id/reviews { rating 1–5, comment } — khách (đã đăng nhập) viết hoặc sửa đánh giá của mình
 async function saveReview(req, res) {
   const rating = Number(req.body.rating);
   const comment = String(req.body.comment ?? '').trim();
@@ -47,10 +41,6 @@ async function saveReview(req, res) {
 
   const [products] = await pool.query('SELECT id FROM products WHERE id = ?', [req.params.id]);
   if (products.length === 0) return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
-
-  if (!(await hasCompletedPurchase(req.user.id, req.params.id))) {
-    return res.status(403).json({ message: 'Bạn chỉ có thể đánh giá sản phẩm đã mua và nhận hàng thành công' });
-  }
 
   await pool.query(
     `INSERT INTO reviews (product_id, user_id, rating, comment) VALUES (?, ?, ?, ?)

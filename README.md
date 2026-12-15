@@ -184,7 +184,7 @@ Tài khoản nhân viên đầu tiên có sẵn trong seed; nhân viên tạo th
   | `VIP50` | Giảm 50.000 ₫, đơn từ 500.000 ₫ | Chỉ 1 lượt và đã dùng: báo "hết lượt" |
   | `HE2026` | Giảm 15% | Đã hết hạn |
   | `TAMNGUNG` | Giảm 30.000 ₫ | Nhân viên đã tạm ngưng |
-- 12 đánh giá (chỉ của khách đã nhận hàng) và ảnh phụ cho 5 sản phẩm (AO-001, QU-002, GD-002, VP-008, VP-011).
+- 12 đánh giá (đều của khách đã nhận hàng nên có nhãn "Đã mua hàng") và ảnh phụ cho 5 sản phẩm (AO-001, QU-002, GD-002, VP-008, VP-011).
 - 13 đơn hàng thuộc đủ 5 trạng thái. Sản phẩm QU-003 chỉ còn 1, dùng để thử trường hợp đặt vượt tồn kho.
 
 Ảnh sản phẩm là ảnh chụp thật lấy từ Rawpixel và StockSnap (qua Openverse), giấy phép **CC0**: dùng tự do, không bắt buộc ghi nguồn. Danh sách nguồn từng ảnh nằm trong `backend/uploads/CREDITS.md`. Ảnh banner trang chủ (`frontend/public/banner.webp`) là ảnh "Minimal clothes rack", CC0, nguồn https://www.rawpixel.com/image/3283850. Logo (`frontend/public/logo-mark.png`, `favicon.png`) được cắt từ file logo của nhóm.
@@ -203,7 +203,7 @@ Tài khoản nhân viên đầu tiên có sẵn trong seed; nhân viên tạo th
 - Quản lý nhiều địa chỉ giao hàng: thêm, sửa, xóa, chọn địa chỉ mặc định. Địa chỉ chọn **Tỉnh/thành → Phường/xã** từ danh sách theo đơn vị hành chính mới (34 tỉnh, từ 01/07/2025), rồi nhập số nhà, tên đường.
 - Trang sản phẩm (`/products`): xem sản phẩm đang kinh doanh; tìm theo tên, lọc theo danh mục, **khoảng giá**, **chỉ hàng còn**; sắp xếp mới nhất, bán chạy, giá tăng hoặc giảm; **phân trang** 12 sản phẩm/trang.
 - Chi tiết sản phẩm: **nhiều ảnh**, bấm để **phóng to** (chuyển ảnh bằng phím ← →, Esc để đóng); điểm đánh giá; **sản phẩm liên quan** cùng danh mục.
-- **Đánh giá sản phẩm** 1–5 sao kèm nhận xét: chỉ khách đã nhận hàng (có đơn Hoàn thành chứa sản phẩm) mới được đánh giá; mỗi khách 1 đánh giá cho mỗi sản phẩm, có thể sửa.
+- **Đánh giá sản phẩm** 1–5 sao kèm nhận xét: mọi khách hàng đã đăng nhập đều đánh giá được; đánh giá của người đã nhận hàng (có đơn Hoàn thành chứa sản phẩm) có nhãn **"Đã mua hàng"**; mỗi khách 1 đánh giá cho mỗi sản phẩm, có thể sửa. Khách chưa đăng nhập thấy link đăng nhập để đánh giá.
 - **Danh sách yêu thích**: bấm tim ở thẻ sản phẩm hoặc trang chi tiết; xem lại, thêm nhanh vào giỏ tại `/wishlist`.
 - **Giỏ hàng khi chưa đăng nhập**: lưu tạm trên trình duyệt (localStorage); khi đăng nhập được gộp vào giỏ của tài khoản. Muốn đặt hàng vẫn phải đăng nhập.
 - Giỏ hàng của tài khoản (lưu trong database):
@@ -314,7 +314,7 @@ Doanh thu ở trang thống kê = tổng `total_amount` của các đơn hoàn t
 Bảng `addresses` lưu `province_code`, `ward_code`, `street`. Backend kiểm tra mã tỉnh có trong danh mục và phường/xã **thuộc đúng tỉnh đó** (`utils/locations.js`). Khi đặt hàng, địa chỉ được ghép thành chuỗi đầy đủ và sao chép vào đơn.
 
 ### Đánh giá, yêu thích, giỏ tạm
-- `review.controller.js`: trước khi lưu, backend kiểm tra khách có đơn **Hoàn thành** chứa sản phẩm (không tin nút ẩn/hiện ở frontend). Bảng `reviews` có UNIQUE(`product_id`, `user_id`) nên gửi lại = cập nhật (`ON DUPLICATE KEY UPDATE`). Điểm trung bình được tính bằng `AVG(rating)` khi đọc, không lưu cột riêng.
+- `review.controller.js`: chỉ cần đăng nhập với vai trò khách hàng là đánh giá được (nhân viên không đánh giá). Nhãn "Đã mua hàng" (`verified`) được tính bằng `EXISTS` ngay trong câu SQL đọc đánh giá: người viết có đơn **Hoàn thành** chứa sản phẩm hay không. Bảng `reviews` có UNIQUE(`product_id`, `user_id`) nên gửi lại = cập nhật (`ON DUPLICATE KEY UPDATE`). Điểm trung bình được tính bằng `AVG(rating)` khi đọc, không lưu cột riêng.
 - `wishlist.controller.js`: khóa chính (`user_id`, `product_id`) nên mỗi sản phẩm chỉ thích 1 lần; mọi truy vấn lọc theo `user_id` lấy từ token.
 - `frontend/src/context/CartContext.jsx`: chưa đăng nhập thì giỏ nằm trong localStorage, chỉ lưu id + số lượng; giá và tồn kho luôn đọc lại từ server (`GET /products?ids=`). Khi đăng nhập, từng dòng được gửi lên `POST /cart` (backend vẫn kiểm tra tồn kho như bình thường), dòng nào không hợp lệ thì bỏ qua và báo cho khách.
 
@@ -386,8 +386,8 @@ Mọi API có tiền tố `/api`. API cần đăng nhập phải gửi header `A
 | PATCH / DELETE | `/categories/:id/status`, `/categories/:id` | Nhân viên | Ẩn/hiện / xóa danh mục |
 | GET | `/products?q=&category_id=&sort=&min_price=&max_price=&in_stock=1&ids=&page=&limit=` | Công khai | Sản phẩm đang kinh doanh (tìm, lọc; `sort` = `newest`, `best_selling`, `price_asc`, `price_desc`). Có `limit` thì phân trang và trả thêm `pagination` |
 | GET | `/products/:id` | Công khai | Chi tiết sản phẩm, kèm `images` (ảnh phụ), `avg_rating`, `review_count` |
-| GET | `/products/:id/reviews` | Công khai | Danh sách đánh giá; nếu khách đăng nhập thì kèm `can_review`, `my_review` |
-| POST | `/products/:id/reviews` | Khách hàng | Viết / sửa đánh giá (chỉ khi đã nhận hàng) |
+| GET | `/products/:id/reviews` | Công khai | Danh sách đánh giá (mỗi đánh giá có `verified` = đã mua hàng); nếu khách đăng nhập thì kèm `can_review`, `my_review` |
+| POST | `/products/:id/reviews` | Khách hàng | Viết / sửa đánh giá |
 | POST / DELETE | `/products/:id/images`, `/products/:id/images/:imageId` | Nhân viên | Thêm / xóa ảnh phụ |
 | GET | `/products/manage`, `/products/manage/:id` | Nhân viên | Tất cả sản phẩm, kể cả ngừng kinh doanh |
 | POST / PUT | `/products`, `/products/:id` | Nhân viên | Thêm / sửa sản phẩm (multipart, có ảnh) |
@@ -426,7 +426,7 @@ Mọi API có tiền tố `/api`. API cần đăng nhập phải gửi header `A
 5. Đổi giá một sản phẩm đã từng được đặt: chi tiết đơn cũ vẫn giữ giá lúc đặt.
 6. Chuyển một đơn đến "Hoàn thành": doanh thu và top sản phẩm trên trang **Tổng quan** tăng tương ứng.
 7. **Giỏ tạm:** chưa đăng nhập, thêm vài sản phẩm vào giỏ → vào giỏ bấm "Đăng nhập để đặt hàng" → đăng nhập xong được đưa thẳng tới trang đặt hàng, giỏ đã được gộp.
-8. **Đánh giá:** đăng nhập An, mở "Sổ tay giấy kraft A5" → viết đánh giá. Mở một sản phẩm An chưa mua: không có form, backend cũng trả 403 nếu cố gọi API.
+8. **Đánh giá:** chưa đăng nhập, mở một sản phẩm: chỉ thấy link "Đăng nhập để viết đánh giá". Đăng nhập Hà, mở "Sổ tay giấy kraft A5" (Hà chưa mua) → viết đánh giá: đánh giá hiện **không** có nhãn "Đã mua hàng". Đăng nhập An (đã nhận sản phẩm này) → đánh giá có nhãn "Đã mua hàng".
 9. **Mã giảm giá:** An đặt hàng với `GIAM10` → nhân viên mở **Mã giảm giá** thấy "Đã dùng" tăng 1. An hủy đơn đó → lượt được trả lại. Thử `HE2026`, `VIP50`, `TAMNGUNG` để xem từng thông báo lỗi.
 10. **Phí vận chuyển:** ở trang đặt hàng, đổi giữa địa chỉ Hà Nội và một địa chỉ ở tỉnh khác (thêm ngay tại trang), phí vận chuyển đổi theo vùng; thêm hàng cho tạm tính từ 500.000 ₫ thì miễn phí.
 11. **Đổi mật khẩu:** mở hai trình duyệt cùng đăng nhập `ha.tran@example.com`. Ở trình duyệt 1 vào **Tài khoản** → đổi mật khẩu. Trình duyệt 2 bấm sang trang khác: bị đưa về trang đăng nhập; trình duyệt 1 vẫn dùng bình thường.

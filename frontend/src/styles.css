@@ -343,6 +343,7 @@ select.input { padding-right: 8px; cursor: pointer; }
 .review-item:last-child { border-bottom: 0; }
 .review-item p { margin: 6px 0 0; color: #3f3f46; }
 .review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.review-verified { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 500; color: var(--accent); }
 .related-products { margin-top: 48px; }
 .product-detail-info { display: flex; flex-direction: column; gap: 12px; }
 .product-detail-info h1 { font-size: 26px; }
